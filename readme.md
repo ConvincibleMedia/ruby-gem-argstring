@@ -25,7 +25,7 @@ result.name["a b"].text # => "c"
 
 ### Everything stays as strings
 
-Note that no type coercion takes place, so `a=1` is a named argument `a` with the string value `"1"`. If you want to interpret values as other types you can handle that in your own further processing step.
+Note that no type coercion takes place, so `a=1` is a named argument `a` with the string value `"1"`. If you want to interpret values as other types you can handle that in your own further processing step. You might want to use the `InferType` gem.
 
 
 ## Argument types
@@ -57,8 +57,7 @@ key=value
 ```
 
 * `key` and `value` are always strings
-* assignment operators are configurable
-* exactly **one assignment operator per argument** is allowed
+* assignment operator (`=`) can be configured
 
 Example:
 
@@ -71,6 +70,7 @@ Access via:
 
 ```ruby
 result.name["foo"].text
+result.name["a b"].text
 ```
 
 ### Flags
@@ -78,22 +78,22 @@ result.name["foo"].text
 By default, **every positional argument is also treated as a flag**:
 
 ```
-verbose
+param1 param2
 ```
 
-Equivalent to:
+Results in:
 
 ```ruby
-{ "verbose" => true }
+{ "param1" => true, "param2" => true, 1 => "param1", 2 => "param2" }
 ```
 
 Access via:
 
 ```ruby
-result.flag["verbose"] # => true
+result.flag["param1"] # => true
 ```
 
-Flags can be disabled via configuration.
+This behaviour of positionals doubling as flags can be adjusted by configuration.
 
 
 ## Configuration
@@ -112,26 +112,39 @@ parser = Argstring::Parser.new(
 )
 ```
 
-`separator`
-: Defines how arguments are split. `/\s/` splits on whitespace (collapsed). A non-whitespace character (e.g. `","`) splits only on that character, allows empty arguments, ignores surrounding whitespace, and permits spaces inside arguments.
+### `separator`
 
-`assignment`
-: Array of characters that are used to assign a named argument. Set to the empty array to disable named arguments.
+* Defines how arguments are split.
+* `/\s/` splits on whitespace (collapsed).
+* A non-whitespace character (e.g. `","`) splits only on that character, allows empty arguments, ignores surrounding whitespace, and permits spaces inside arguments without enclosure (see below).
 
-`escape`
-: Specify the single character that is the escape character. Set to the empty string to disable escaping.
+### `assignment`
 
-`enclosers`
-: Array of hashes each with keys `open` and `close`, providing the characters that can be used to enclose (quote) part of the string, forcing it to be treated as a single token.
+* Array of characters that are used to assign a named argument.
+* Set this to the empty array to disable named arguments.
 
-`duplicates`: `:last` or `:first`
-: Controls which value is effective as `Argument#value` when a named argument appears multiple times. All values are preserved in `Argument#values`.
+### `escape`
 
-`flags`
-: When enabled, positional arguments also emit boolean flags using their value as the flag name.
+* Specify the single character that is the escape character.
+* Set this to the empty string to disable escaping.
 
-`positional`
-: Controls whether positional arguments are recorded and indexed.
+### `enclosers`
+
+* Array of hashes each with keys `open` and `close`, providing the characters that can be used to enclose (quote) part of the string, forcing it to be treated as a single token.
+
+### `duplicates`
+
+* Controls which value is effective as `Argument#value` when a named argument appears multiple times: `:last` or `:first`.
+* Regardless, all values are preserved in `Argument#values`.
+
+### `positional`
+
+* Controls whether positional arguments are recorded and indexed.
+
+### `flags`
+
+* When enabled, positional arguments also emit boolean flags using their value as the flag name.
+* If `flags` is true and `positional` is false then non-named arguments are always flags.
 
 
 ## Result object
