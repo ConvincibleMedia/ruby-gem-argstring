@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
 	spec.summary       = "Parses argument strings into structured substrings."
 	spec.description   = "Configurable parser for single-line argument strings, returning a structured set of sub-strings representing positional arguments, named arguments and flags."
 	spec.homepage      = 'https://github.com/ConvincibleMedia/ruby-gem-argstring'
-	spec.license       = 'MIT'
+	spec.license       = 'LGPL-3.0-or-later'
 
 	spec.required_ruby_version = '>= 2.4'
 
