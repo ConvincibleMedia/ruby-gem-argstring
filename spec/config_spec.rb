@@ -71,4 +71,28 @@ RSpec.describe Argstring::Config do
 		config = described_class.new(assignment: [])
 		expect(config.assignment).to eq([])
 	end
+
+	it "accepts flags as a regular expression" do
+		expect { described_class.new(flags: /^--/) }.not_to raise_error
+	end
+
+	it "accepts flags as a string" do
+		expect { described_class.new(flags: "fast") }.not_to raise_error
+	end
+
+	it "accepts flags as an array of strings and regexes" do
+		expect { described_class.new(flags: ["fast", /^--/]) }.not_to raise_error
+	end
+
+	it "rejects flags values that are not boolean or patterns" do
+		expect do
+			described_class.new(flags: 123)
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects flags arrays containing unsupported values" do
+		expect do
+			described_class.new(flags: ["fast", 123])
+		end.to raise_error(Argstring::ConfigurationError)
+	end
 end

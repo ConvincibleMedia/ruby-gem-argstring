@@ -93,7 +93,37 @@ Access via:
 result.flag["param1"] # => true
 ```
 
-This behaviour of positionals doubling as flags can be adjusted by configuration.
+This behaviour of positionals doubling as flags can be adjusted by configuration. You can also make positional/flag classification unambiguous by providing flag patterns. When `flags` is a `Regexp`/`String` (or an array of them), each positional token is tested against the pattern(s). If any match, the token becomes a flag and is removed from the positional list.
+
+Flag name extraction rules for regex patterns:
+
+* If the regex has a named capture group called `flag`, that capture value becomes the flag name.
+* If the regex is anchored to the start (`^` or `\A`) or end (`$`, `\z`, `\Z`) of the token, the matched prefix/suffix is removed and the remainder becomes the flag name (it cannot be empty).
+* Otherwise, no stripping occurs and the entire token becomes the flag name.
+
+Examples:
+
+```ruby
+parser = Argstring::Parser.new(flags: /^--/)
+result = parser.parse("activate --robot 17 --fast")
+
+result.position[1].text # => "activate"
+result.position[2].text # => "17"
+result.flag["robot"]    # => true
+result.flag["fast"]     # => true
+```
+
+```ruby
+parser = Argstring::Parser.new(flags: ["easy", "fast", /^--/])
+result = parser.parse("activate robot fast 17 powerful --now")
+
+result.position[1].text # => "activate"
+result.position[2].text # => "robot"
+result.position[3].text # => "17"
+result.position[4].text # => "powerful"
+result.flag["fast"]     # => true
+result.flag["now"]      # => true
+```
 
 
 ## Configuration
@@ -143,8 +173,11 @@ parser = Argstring::Parser.new(
 
 ### `flags`
 
-* When enabled, positional arguments also emit boolean flags using their value as the flag name.
+* `true`: positional arguments also emit boolean flags using their value as the flag name.
+* `false`: flags are disabled.
+* `Regexp`/`String` (or an array of them): any positional token matching a pattern becomes a flag and is removed from the positional list. The regex is applied to the candidate token in isolation. Regex flag names follow the extraction rules above.
 * If `flags` is true and `positional` is false then non-named arguments are always flags.
+* If `flags` uses patterns and `positional` is false then only matching non-named arguments are emitted as flags.
 
 
 ## Result object

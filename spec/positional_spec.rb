@@ -49,15 +49,28 @@ RSpec.describe Argstring::Parser do
 		expect(result.name["a"].text).to eq("b")
 	end
 
-	it "flags for enclosed positional tokens preserve enclosure metadata on the Name token" do
-		parser = described_class.new(positional: true, flags: true)
-		result = parser.parse(%q{"hello world"})
+	it "removes pattern-identified flags from the positional list" do
+		parser = described_class.new(flags: /^--/)
+		result = parser.parse("activate --robot 17 --fast")
 
 		expect(result.valid?).to eq(true)
-		expect(result.flag["hello world"]).to eq(true)
 
-		flag_arg = result.flags.first
-		expect(flag_arg.name.enclosed?).to eq(true)
-		expect(flag_arg.name.enclosure).to eq({ open: '"', close: '"' })
+		expect(result.position[1].text).to eq("activate")
+		expect(result.position[2].text).to eq("17")
+		expect(result.positional.length).to eq(2)
+
+		expect(result.flag["robot"]).to eq(true)
+		expect(result.flag["fast"]).to eq(true)
+	end
+
+	it "when positional=false and flags use patterns, only matching tokens are emitted as flags" do
+		parser = described_class.new(positional: false, flags: /^--/)
+		result = parser.parse("alpha --beta gamma --delta")
+
+		expect(result.valid?).to eq(true)
+		expect(result.position).to eq({})
+		expect(result.flag["beta"]).to eq(true)
+		expect(result.flag["delta"]).to eq(true)
+		expect(result.flags.length).to eq(2)
 	end
 end

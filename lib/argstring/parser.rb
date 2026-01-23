@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 module Argstring
+	# Parser for arg strings; instantiate and call #parse to obtain structured arguments.
 	class Parser
+		# Builds a parser with a validated configuration; supply keyword arguments to override defaults.
 		def initialize(separator: Config::WHITESPACE_SEPARATOR_SENTINEL, escape: "\\", assignment: ["="], enclosers: Config::DEFAULT_ENCLOSERS, duplicates: :last, flags: true, positional: true)
 			@config = Config.new(
 				separator: separator,
@@ -18,6 +20,7 @@ module Argstring
 			@token_parser = Lexer::TokenParser.new(@config)
 		end
 
+		# Parses the supplied string and returns an Arguments object, warning if parsing failed.
 		def parse(argstring)
 			result = parse_internal(argstring.to_s)
 			unless result.valid?
@@ -28,6 +31,7 @@ module Argstring
 
 		private
 
+		# Core parsing routine; converts the input string into typed arguments and collections.
 		def parse_internal(argstring)
 			errors = []
 			all_args = []
@@ -53,14 +57,16 @@ module Argstring
 				# Empty segment is allowed when separator is non-collapsing.
 				if segment == ""
 					if @config.positional_enabled
-						pos_index += 1
 						value_token = Value.new(text: "", raw: segment_raw, enclosed: false, enclosure: nil)
-						pos_arg = Argument.new(kind: :positional, position: pos_index, value: value_token, values: [value_token])
-						all_args << pos_arg
-						positional_args << pos_arg
-						position_hash[pos_index] = value_token
-
-						add_flag_for_positional!(all_args, flag_args, flag_hash, value_token) if @config.flags_enabled
+						pos_index = apply_positional_and_flag_handling!(
+							value_token,
+							all_args: all_args,
+							positional_args: positional_args,
+							flag_args: flag_args,
+							position_hash: position_hash,
+							flag_hash: flag_hash,
+							pos_index: pos_index
+						)
 					end
 					next
 				end
@@ -80,16 +86,15 @@ module Argstring
 				end
 
 				# Positional
-				if @config.positional_enabled
-					pos_index += 1
-					value_token = parsed[:value_token]
-					pos_arg = Argument.new(kind: :positional, position: pos_index, value: value_token, values: [value_token])
-					all_args << pos_arg
-					positional_args << pos_arg
-					position_hash[pos_index] = value_token
-				end
-
-				add_flag_for_positional!(all_args, flag_args, flag_hash, parsed[:value_token]) if @config.flags_enabled
+				pos_index = apply_positional_and_flag_handling!(
+					parsed[:value_token],
+					all_args: all_args,
+					positional_args: positional_args,
+					flag_args: flag_args,
+					position_hash: position_hash,
+					flag_hash: flag_hash,
+					pos_index: pos_index
+				)
 			end
 
 			Arguments.new(
@@ -105,6 +110,7 @@ module Argstring
 			)
 		end
 
+		# Builds a minimal invalid Arguments object from a set of errors.
 		def build_invalid(errors)
 			Arguments.new(
 				valid: false,
@@ -119,6 +125,7 @@ module Argstring
 			)
 		end
 
+		# Parses a segment into either a named argument or a positional value token.
 		def parse_segment(segment, raw_segment:, errors:)
 			assignment_indices = @assignment_finder.indices(segment, errors: errors)
 			return nil if errors.any?
@@ -187,12 +194,50 @@ module Argstring
 			{ kind: :named, name_token: name_token, value_token: value_token }
 		end
 
-		def add_flag_for_positional!(all_args, flag_args, flag_hash, positional_value_token)
+		# Applies positional/flag rules for a positional token and returns the updated position index.
+		def apply_positional_and_flag_handling!(value_token, all_args:, positional_args:, flag_args:, position_hash:, flag_hash:, pos_index:)
+			if @config.flags_all_positionals?
+				if @config.positional_enabled
+					pos_index = add_positional_argument!(all_args, positional_args, position_hash, value_token, pos_index)
+				end
+				add_flag_argument!(all_args, flag_args, flag_hash, value_token)
+				return pos_index
+			end
+
+			if @config.flags_pattern?
+				flag_name_text = @config.flag_name_from_candidate(value_token.text)
+				unless flag_name_text.nil?
+					add_flag_argument!(all_args, flag_args, flag_hash, value_token, flag_name_text: flag_name_text)
+					return pos_index
+				end
+				if @config.positional_enabled
+					return add_positional_argument!(all_args, positional_args, position_hash, value_token, pos_index)
+				end
+				return pos_index
+			end
+
+			return add_positional_argument!(all_args, positional_args, position_hash, value_token, pos_index) if @config.positional_enabled
+			pos_index
+		end
+
+		# Adds a positional argument and returns the updated position index.
+		def add_positional_argument!(all_args, positional_args, position_hash, value_token, pos_index)
+			pos_index += 1
+			pos_arg = Argument.new(kind: :positional, position: pos_index, value: value_token, values: [value_token])
+			all_args << pos_arg
+			positional_args << pos_arg
+			position_hash[pos_index] = value_token
+			pos_index
+		end
+
+		# Adds a flag argument derived from the supplied value token, optionally overriding the flag name.
+		def add_flag_argument!(all_args, flag_args, flag_hash, value_token, flag_name_text: nil)
+			flag_name_text ||= value_token.text
 			flag_name = Name.new(
-				text: positional_value_token.text,
-				raw: positional_value_token.raw,
-				enclosed: positional_value_token.enclosed?,
-				enclosure: positional_value_token.enclosure
+				text: flag_name_text,
+				raw: value_token.raw,
+				enclosed: value_token.enclosed?,
+				enclosure: value_token.enclosure
 			)
 			flag_value = Value.new(text: "true", raw: "true", enclosed: false, enclosure: nil)
 			flag_arg = Argument.new(kind: :flag, name: flag_name, value: flag_value, values: [flag_value])
@@ -201,6 +246,7 @@ module Argstring
 			flag_hash[flag_name.text] = true
 		end
 
+		# Inserts or updates a named argument, respecting duplicate-handling rules.
 		def upsert_named_argument!(all_args:, named_args:, name_hash:, name_token:, value_token:)
 			key = name_token.text
 			existing = named_args.find { |a| a.name.text == key }
