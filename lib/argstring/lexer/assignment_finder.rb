@@ -2,9 +2,11 @@
 
 module Argstring
 	module Lexer
+		# Locates assignment operator indices within a segment, respecting enclosure and escape rules.
 		class AssignmentFinder
 			def initialize(config)
 				@config = config
+				@scanner = Scanner.new(@config)
 			end
 
 			# Find all top-level assignment operators in the segment.
@@ -12,64 +14,26 @@ module Argstring
 			def indices(segment, errors:)
 				indices = []
 
-				i = 0
-				in_enclosure = false
-				current_encloser = nil
-
-				while i < segment.length
-					ch = segment[i]
-
-					if in_enclosure
-						if @config.escape_enabled? && ch == @config.escape
-							i = advance_past_escape(segment, i)
-							next
-						end
-
-						if ch == current_encloser[:close]
-							in_enclosure = false
-							current_encloser = nil
-						end
-						i += 1
-						next
+				terminated = @scanner.scan(
+					segment,
+					errors: errors,
+					ignore_whitespace_escapes: false,
+					unterminated_error: lambda do
+						ParseError.new(
+							code: :unterminated_enclosure,
+							message: "Unterminated enclosure in segment",
+							raw: segment
+						)
 					end
-
-					pair = @config.encloser_open_pair_for(ch)
-					if pair
-						in_enclosure = true
-						current_encloser = pair
-						i += 1
-						next
-					end
-
-					if @config.escape_enabled? && ch == @config.escape
-						i = advance_past_escape(segment, i)
-						next
-					end
-
-					if @config.assignment.include?(ch)
-						indices << i
-					end
-
-					i += 1
+				) do |event|
+					next unless event.kind == :char
+					next if event.in_enclosure
+					indices << event.index if @config.assignment.include?(event.text)
 				end
 
-				if in_enclosure
-					errors << ParseError.new(
-						code: :unterminated_enclosure,
-						message: "Unterminated enclosure in segment",
-						raw: segment
-					)
-					return []
-				end
+				return [] unless terminated
 
 				indices
-			end
-
-			private
-
-			def advance_past_escape(string, index)
-				return index + 1 if index + 1 >= string.length
-				index + 2
 			end
 		end
 	end

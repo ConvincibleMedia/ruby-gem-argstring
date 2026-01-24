@@ -2,9 +2,11 @@
 
 module Argstring
 	module Lexer
+		# Splits an argument string into raw segments according to separator, enclosure, and escape rules.
 		class Segmenter
 			def initialize(config)
 				@config = config
+				@scanner = Scanner.new(@config)
 			end
 
 			# Split argstring into raw segments using the configured separator.
@@ -16,93 +18,36 @@ module Argstring
 				
 				segments = []
 				buffer = +""
+				skipping_whitespace = false
 
-				i = 0
-				in_enclosure = false
-				current_encloser = nil
-
-				while i < argstring.length
-					ch = argstring[i]
-
-					if in_enclosure
-						# Escape inside enclosure consumes next character literally.
-						if @config.escape_enabled? && ch == @config.escape
-							if i + 1 < argstring.length
-								buffer << ch
-								buffer << argstring[i + 1]
-								i += 2
-							else
-								buffer << ch
-								i += 1
-							end
+				terminated = @scanner.scan(
+					argstring,
+					errors: errors,
+					ignore_whitespace_escapes: true,
+					unterminated_error: lambda do
+						ParseError.new(
+							code: :unterminated_enclosure,
+							message: "Unterminated enclosure in input"
+						)
+					end
+				) do |event|
+					if skipping_whitespace
+						if event.kind == :char && !event.in_enclosure && @config.whitespace_char?(event.text)
 							next
 						end
-
-						buffer << ch
-						if ch == current_encloser[:close]
-							in_enclosure = false
-							current_encloser = nil
-						end
-						i += 1
-						next
+						skipping_whitespace = false
 					end
 
-					# Start enclosure if configured.
-					pair = @config.encloser_open_pair_for(ch)
-					if pair
-						in_enclosure = true
-						current_encloser = pair
-						buffer << ch
-						i += 1
-						next
-					end
-
-					# Escape outside enclosure.
-					if @config.escape_enabled? && ch == @config.escape
-						# If separator is whitespace, escaping whitespace separators is not allowed.
-						if @config.whitespace_separator? && i + 1 < argstring.length && @config.whitespace_char?(argstring[i + 1])
-							i += 1
-							next
-						end
-
-						if i + 1 < argstring.length
-							buffer << ch
-							buffer << argstring[i + 1]
-							i += 2
-						else
-							buffer << ch
-							i += 1
-						end
-						next
-					end
-
-					# Separator handling.
-					if @config.separator_boundary_at?(argstring, i)
+					if event.kind == :char && !event.in_enclosure && @config.separator_boundary_at?(argstring, event.index)
 						flush_segment!(segments, buffer)
-
-						if @config.whitespace_separator?
-							# Collapse whitespace runs.
-							while i < argstring.length && @config.whitespace_char?(argstring[i])
-								i += 1
-							end
-						else
-							# Non-whitespace separator does not collapse.
-							i += 1
-						end
+						skipping_whitespace = @config.whitespace_separator?
 						next
 					end
 
-					buffer << ch
-					i += 1
+					buffer << event.text
 				end
 
-				if in_enclosure
-					errors << ParseError.new(
-						code: :unterminated_enclosure,
-						message: "Unterminated enclosure in input"
-					)
-					return []
-				end
+				return [] unless terminated
 
 				flush_segment!(segments, buffer)
 				segments
@@ -110,6 +55,7 @@ module Argstring
 
 			private
 
+			# Adds the current buffer to the segment list and clears it.
 			def flush_segment!(segments, buffer)
 				segments << buffer.dup
 				buffer.clear
