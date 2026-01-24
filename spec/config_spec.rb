@@ -5,8 +5,9 @@ require "spec_helper"
 RSpec.describe Argstring::Config do
 	it "accepts default configuration" do
 		config = described_class.new
-		expect(config.whitespace_separator?).to eq(true)
-		expect(config.escape_enabled?).to eq(true)
+		rules = config.build_rules
+		expect(rules.whitespace_separator?).to eq(true)
+		expect(rules.escape_enabled?).to eq(true)
 	end
 
 	it "rejects non-sentinel regex separators" do
@@ -45,7 +46,7 @@ RSpec.describe Argstring::Config do
 
 	it "accepts a non-whitespace single-character separator" do
 		config = described_class.new(separator: ",")
-		expect(config.whitespace_separator?).to eq(false)
+		expect(config.build_rules.whitespace_separator?).to eq(false)
 	end
 
 	it "rejects multi-character separator strings" do
@@ -161,12 +162,12 @@ RSpec.describe Argstring::Config do
 
 	it "allows disabling escaping by passing false" do
 		config = described_class.new(escape: false)
-		expect(config.escape_enabled?).to eq(false)
+		expect(config.build_rules.escape_enabled?).to eq(false)
 	end
 
 	it "allows disabling escaping by passing an empty string" do
 		config = described_class.new(escape: "   ")
-		expect(config.escape_enabled?).to eq(false)
+		expect(config.build_rules.escape_enabled?).to eq(false)
 	end
 
 	it "rejects newline escape strings" do
@@ -196,7 +197,7 @@ RSpec.describe Argstring::Config do
 
 	it "strips flag string patterns" do
 		config = described_class.new(flags: "  fast  ")
-		expect(config.flag_name_from_candidate("fast")).to eq("fast")
+		expect(config.build_rules.flag_name_from_candidate("fast")).to eq("fast")
 	end
 
 	it "accepts flags as an array of strings and regexes" do
@@ -205,17 +206,17 @@ RSpec.describe Argstring::Config do
 
 	it "strips flag string patterns in arrays" do
 		config = described_class.new(flags: ["  fast  ", /^--/])
-		expect(config.flag_name_from_candidate("fast")).to eq("fast")
+		expect(config.build_rules.flag_name_from_candidate("fast")).to eq("fast")
 	end
 
 	it "treats an empty flags array as disabled" do
 		config = described_class.new(flags: [])
-		expect(config.flags_disabled?).to eq(true)
+		expect(config.build_rules.flags_disabled?).to eq(true)
 	end
 
 	it "treats an empty flags string as disabled" do
 		config = described_class.new(flags: "   ")
-		expect(config.flags_disabled?).to eq(true)
+		expect(config.build_rules.flags_disabled?).to eq(true)
 	end
 
 	it "rejects nil flags" do
@@ -299,11 +300,13 @@ RSpec.describe Argstring::Config do
 
 			config = described_class.new(**settings)
 
+			rules = config.build_rules
+
 			expect(config.separator == false).to eq(settings.key?(:separator))
-			expect(config.escape_enabled?).to eq(!settings.key?(:escape))
+			expect(rules.escape_enabled?).to eq(!settings.key?(:escape))
 			expect(config.assignment.empty?).to eq(settings.key?(:assignment))
 			expect(config.enclosers.empty?).to eq(settings.key?(:enclosers))
-			expect(config.flags_disabled?).to eq(settings.key?(:flags))
+			expect(rules.flags_disabled?).to eq(settings.key?(:flags))
 		end
 	end
 end

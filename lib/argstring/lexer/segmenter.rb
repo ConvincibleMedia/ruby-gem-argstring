@@ -4,9 +4,10 @@ module Argstring
 	module Lexer
 		# Splits an argument string into raw segments according to separator, enclosure, and escape rules.
 		class Segmenter
-			def initialize(config)
-				@config = config
-				@scanner = Scanner.new(@config)
+			# Prepares a segmenter with the parsing rules.
+			def initialize(rules)
+				@rules = rules
+				@scanner = Scanner.new(@rules)
 			end
 
 			# Split argstring into raw segments using the configured separator.
@@ -32,15 +33,15 @@ module Argstring
 					end
 				) do |event|
 					if skipping_whitespace
-						if event.kind == :char && !event.in_enclosure && @config.whitespace_char?(event.text)
+						if event.kind == :char && !event.in_enclosure && @rules.whitespace_char?(event.text)
 							next
 						end
 						skipping_whitespace = false
 					end
 
-					if event.kind == :char && !event.in_enclosure && @config.separator_boundary_at?(argstring, event.index)
+					if event.kind == :char && !event.in_enclosure && @rules.separator_boundary_at?(argstring, event.index)
 						flush_segment!(segments, buffer)
-						skipping_whitespace = @config.whitespace_separator?
+						skipping_whitespace = @rules.whitespace_separator?
 						next
 					end
 

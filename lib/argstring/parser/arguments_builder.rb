@@ -5,9 +5,9 @@ module Argstring
 	class Parser
 		# Builds Arguments collections while keeping hashes and arrays consistent.
 		class ArgumentsBuilder
-			# Prepares a builder with the parser configuration.
-			def initialize(config)
-				@config = config
+			# Prepares a builder with the parser rules that govern duplicate handling.
+			def initialize(rules)
+				@rules = rules
 				@all_arguments = []
 				@positional_arguments = []
 				@named_arguments = []
@@ -60,7 +60,7 @@ module Argstring
 					return argument
 				end
 
-				if @config.duplicates == :first
+				if @rules.duplicates == :first
 					existing.values << value_token
 					@name_hash[key] = existing.value
 					return existing

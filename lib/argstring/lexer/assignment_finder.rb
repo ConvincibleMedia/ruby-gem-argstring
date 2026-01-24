@@ -4,9 +4,10 @@ module Argstring
 	module Lexer
 		# Locates assignment operator indices within a segment, respecting enclosure and escape rules.
 		class AssignmentFinder
-			def initialize(config)
-				@config = config
-				@scanner = Scanner.new(@config)
+			# Prepares an assignment finder with the parsing rules.
+			def initialize(rules)
+				@rules = rules
+				@scanner = Scanner.new(@rules)
 			end
 
 			# Find all top-level assignment operators in the segment.
@@ -28,7 +29,7 @@ module Argstring
 				) do |event|
 					next unless event.kind == :char
 					next if event.in_enclosure
-					indices << event.index if @config.assignment.include?(event.text)
+					indices << event.index if @rules.assignment.include?(event.text)
 				end
 
 				return [] unless terminated

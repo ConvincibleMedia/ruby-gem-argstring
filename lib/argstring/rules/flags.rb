@@ -5,8 +5,11 @@ module Argstring
 	class Rules
 		# Interprets flag patterns and extracts candidate flag names.
 		class Flags
+			# Marker used when a pattern matches but yields an empty flag name.
+			DROP_MARKER = :drop
+
 			# Builds a flag rule set; supply validated, normalised values only.
-			def initialize(mode:, patterns:, drop_marker:)
+			def initialize(mode:, patterns:, drop_marker: DROP_MARKER)
 				@mode = mode
 				@patterns = patterns
 				@drop_marker = drop_marker
@@ -30,6 +33,11 @@ module Argstring
 			# Returns true when flags are entirely disabled.
 			def disabled?
 				@mode == :none
+			end
+
+			# Returns the marker used when a flag pattern matches but produces an empty name.
+			def drop_marker
+				@drop_marker
 			end
 
 			# Returns the flag name for a candidate token, drop marker when it matches but strips to empty, or nil otherwise.

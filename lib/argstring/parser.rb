@@ -5,7 +5,7 @@ module Argstring
 	class Parser
 		# Builds a parser with a validated configuration; supply keyword arguments to override defaults.
 		def initialize(separator: Config::WHITESPACE_SEPARATOR_SENTINEL, escape: "\\", assignment: ["="], enclosers: Config::DEFAULT_ENCLOSERS, duplicates: :last, flags: true, positional: true)
-			@config = Config.new(
+			config = Config.new(
 				separator: separator,
 				escape: escape,
 				assignment: assignment,
@@ -15,9 +15,10 @@ module Argstring
 				positional: positional
 			)
 
-			@segmenter = Lexer::Segmenter.new(@config)
-			@assignment_finder = Lexer::AssignmentFinder.new(@config)
-			@token_parser = Lexer::TokenParser.new(@config)
+			@rules = config.build_rules
+			@segmenter = Lexer::Segmenter.new(@rules)
+			@assignment_finder = Lexer::AssignmentFinder.new(@rules)
+			@token_parser = Lexer::TokenParser.new(@rules)
 		end
 
 		# Parses the supplied string and returns an Arguments object, warning if parsing failed.
@@ -34,7 +35,7 @@ module Argstring
 		# Core parsing routine; converts the input string into typed arguments and collections.
 		def parse_internal(argstring)
 			errors = []
-			builder = ArgumentsBuilder.new(@config)
+			builder = ArgumentsBuilder.new(@rules)
 
 			segments = @segmenter.split(argstring, errors: errors)
 			return build_invalid(errors) if errors.any?
@@ -43,15 +44,15 @@ module Argstring
 				segment = segment_raw
 
 				# Non-whitespace separator: ignore leading/trailing whitespace around segments.
-				segment = segment.strip unless @config.whitespace_separator?
+				segment = segment.strip unless @rules.whitespace_separator?
 
 				# Empty segment is allowed when separator is non-collapsing.
 				if segment == ""
-					if @config.positional_enabled
+					if @rules.positional_enabled
 						value_token = Value.new(text: "", raw: segment_raw, enclosed: false, enclosure: nil)
 						apply_positional_and_flag_handling!(
 							builder,
-							value_token,
+							value_token
 						)
 					end
 					next
@@ -68,7 +69,7 @@ module Argstring
 				# Positional
 				apply_positional_and_flag_handling!(
 					builder,
-					parsed[:value_token],
+					parsed[:value_token]
 				)
 			end
 
@@ -117,7 +118,7 @@ module Argstring
 
 			# If the entire segment is just the assignment operator, treat it as a positional literal.
 			# This allows '=' (or other configured assignment chars) to be used as a positional/flag.
-			if segment.length == 1 && @config.assignment.include?(segment)
+			if segment.length == 1 && @rules.assignment.include?(segment)
 				value_token = @token_parser.parse_value(segment, raw: raw_segment, errors: errors)
 				return nil if errors.any?
 				return { kind: :positional, value_token: value_token }
@@ -127,7 +128,7 @@ module Argstring
 			right_raw = segment[(idx + 1)..-1] || ""
 
 			# Non-whitespace separator: ignore whitespace immediately around '=' (outside enclosures).
-			unless @config.whitespace_separator?
+			unless @rules.whitespace_separator?
 				left_raw = left_raw.rstrip
 				right_raw = right_raw.lstrip
 			end
@@ -161,30 +162,30 @@ module Argstring
 
 		# Applies positional/flag rules for a positional token and updates the Arguments builder.
 		def apply_positional_and_flag_handling!(builder, value_token)
-			if @config.flags_all_positionals?
-				if @config.positional_enabled
+			if @rules.flags_all_positionals?
+				if @rules.positional_enabled
 					builder.add_positional(value_token)
 				end
 				builder.add_flag(value_token)
 				return
 			end
 
-			if @config.flags_pattern?
-				flag_match = @config.flag_name_from_candidate(value_token.text)
-				if flag_match == @config.flag_drop_marker
+			if @rules.flags_pattern?
+				flag_match = @rules.flag_name_from_candidate(value_token.text)
+				if flag_match == @rules.flag_drop_marker
 					return
 				end
 				unless flag_match.nil?
 					builder.add_flag(value_token, flag_name_text: flag_match)
 					return
 				end
-				if @config.positional_enabled
+				if @rules.positional_enabled
 					builder.add_positional(value_token)
 				end
 				return
 			end
 
-			builder.add_positional(value_token) if @config.positional_enabled
+			builder.add_positional(value_token) if @rules.positional_enabled
 		end
 	end
 end

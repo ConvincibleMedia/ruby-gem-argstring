@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Argstring
-	# Aggregates behavioural rules derived from configuration; used by lexer and parser.
+	# Aggregates behavioural rules derived from configuration; use it as the single input to lexer and parser components.
 	class Rules
 		attr_reader :characters, :flags, :duplicates, :positional_enabled
 
@@ -71,6 +71,11 @@ module Argstring
 		# Returns true when flags are entirely disabled.
 		def flags_disabled?
 			@flags.disabled?
+		end
+
+		# Returns the marker used when a flag pattern matches but yields an empty name.
+		def flag_drop_marker
+			@flags.drop_marker
 		end
 
 		# Returns true when any flag behaviour is enabled.

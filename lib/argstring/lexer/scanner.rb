@@ -17,9 +17,9 @@ module Argstring
 				end
 			end
 
-			# Prepares a scanner with the parsing configuration.
-			def initialize(config)
-				@config = config
+			# Prepares a scanner with the parsing rules that govern enclosure and escape behaviour.
+			def initialize(rules)
+				@rules = rules
 			end
 
 			# Scans the supplied string and yields Event objects; returns false on unterminated enclosure.
@@ -32,7 +32,7 @@ module Argstring
 					character = string[index]
 
 					if in_enclosure
-						if escape_active? && character == @config.escape
+						if escape_active? && character == @rules.escape
 							raw_text, advance_by = escaped_pair(string, index)
 							yield Event.new(kind: :escaped_pair, text: raw_text, index: index, in_enclosure: true)
 							index += advance_by
@@ -52,7 +52,7 @@ module Argstring
 						next
 					end
 
-					pair = @config.encloser_open_pair_for(character)
+					pair = @rules.encloser_open_pair_for(character)
 					if pair
 						in_enclosure = true
 						current_encloser = pair
@@ -61,7 +61,7 @@ module Argstring
 						next
 					end
 
-					if escape_active? && character == @config.escape
+					if escape_active? && character == @rules.escape
 						if ignore_whitespace_escapes && whitespace_escape?(string, index)
 							index += 1
 							next
@@ -89,14 +89,14 @@ module Argstring
 
 			# Returns true when the escape character is configured and active.
 			def escape_active?
-				@config.escape_enabled?
+				@rules.escape_enabled?
 			end
 
 			# Returns true when the escape should be ignored because it targets whitespace in whitespace mode.
 			def whitespace_escape?(string, index)
-				return false unless @config.whitespace_separator?
+				return false unless @rules.whitespace_separator?
 				return false unless index + 1 < string.length
-				@config.whitespace_char?(string[index + 1])
+				@rules.whitespace_char?(string[index + 1])
 			end
 
 			# Returns the raw escaped pair text and the number of characters to advance.
