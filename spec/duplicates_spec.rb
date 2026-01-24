@@ -11,7 +11,7 @@ RSpec.describe Argstring::Parser do
 		expect(result.name["a"].text).to eq("3")
 
 		arg = result.named.find { |a| a.name.text == "a" }
-		expect(arg.value.text).to eq("3")
+		expect(arg.value).to eq("3")
 		expect(arg.values.map(&:text)).to eq(["3", "2", "1"])
 	end
 
@@ -23,7 +23,7 @@ RSpec.describe Argstring::Parser do
 		expect(result.name["a"].text).to eq("1")
 
 		arg = result.named.find { |a| a.name.text == "a" }
-		expect(arg.value.text).to eq("1")
+		expect(arg.value).to eq("1")
 		expect(arg.values.map(&:text)).to eq(["1", "2", "3"])
 	end
 end

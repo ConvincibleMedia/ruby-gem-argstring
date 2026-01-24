@@ -2,11 +2,11 @@
 
 ## v0.2.0
 
+* **Breaking**: `Argument#value` now returns the raw value text instead of a `Value` token. Full `Value` tokens remain accessible on `Argument#values`. `.values.first.text` is now equivalent to `.value`.
 * More control over flags:
-  * `flags` configuration parameter can now be a String or Regexp (or array of them) to specify unambiguously what counts as a flag.
+  * `flags` configuration parameter can now be a String or Regexp (or array of a mix of them) to specify unambiguously what counts as a flag.
   * When flags are unambiguously specified, detected flags no longer double as positional parameters: they are flags only.
   * Regexp can use a named `flag` capture or prefix/suffix stripping to derive the flag name, otherwise the regex match is used.
-  * Empty extracted flag names drop the argument entirely.
 * Additional validation and normalisation of configured `separator`, `escape`, `assignment`, `enclosers` and `flags` characters (including uniqueness checks and reserved-character exclusions).
 * `separator`, `escape`, `assignment`, `enclosers`, and `flags` can be disabled with `false` or empty strings/arrays.
 

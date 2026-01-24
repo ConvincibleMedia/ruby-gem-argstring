@@ -173,7 +173,7 @@ parser = Argstring::Parser.new(
 
 ### `duplicates`
 
-* Controls which value is effective as `Argument#value` when a named argument appears multiple times: `:last` or `:first`.
+* Controls which value text is effective as `Argument#value` when a named argument appears multiple times: `:last` or `:first`.
 * Regardless, all values are preserved in `Argument#values`.
 
 ### `positional`
@@ -230,9 +230,11 @@ Each argument is represented by an `Argument` instance:
 arg.kind        # :positional | :named | :flag
 arg.position    # integer (positional only)
 arg.name        # Name token (named/flag only)
-arg.value       # Value token
+arg.value       # raw string value
 arg.values      # array of Value tokens
 ```
+
+`Argument#value` returns the effective value text; use `Argument#values` to access Value tokens and their metadata.
 
 ### Token metadata
 
@@ -375,7 +377,7 @@ Options:
 Regardless of mode:
 
 * all values are preserved in `Argument#values`
-* `Argument#value` is the effective value
+* `Argument#value` is the effective value text
 
 Example:
 
@@ -385,6 +387,6 @@ a=1 a=2 a=3
 
 ```ruby
 arg = result.named.first
-arg.value.text   # => "3"   (with :last)
+arg.value        # => "3"   (with :last)
 arg.values.map(&:text) # => ["3", "2", "1"]
 ```

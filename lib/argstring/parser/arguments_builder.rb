@@ -62,13 +62,13 @@ module Argstring
 
 				if @rules.duplicates == :first
 					existing.values << value_token
-					@name_hash[key] = existing.value
+					@name_hash[key] = existing.values.first
 					return existing
 				end
 
 				existing.values.unshift(value_token)
 				existing.replace_value(value_token)
-				@name_hash[key] = existing.value
+				@name_hash[key] = existing.values.first
 				existing
 			end
 

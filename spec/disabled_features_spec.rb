@@ -19,7 +19,7 @@ RSpec.describe Argstring::Parser do
 
 	# Returns positional argument texts in encounter order for clearer expectations.
 	def positional_texts(result)
-		result.positional.map { |arg| arg.value.text }
+		result.positional.map { |arg| arg.value }
 	end
 
 	# Returns flag names in encounter order for clearer expectations.
