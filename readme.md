@@ -27,7 +27,7 @@ result.name["a b"].text # => "c"
 
 **Everything stays as strings.** No type coercion takes place, so `a=1` is a named argument `a` with the string value `"1"`. If you want to interpret values as other types you can handle that in your own further processing step. You might want to use the [InferType](https://rubygems.org/gems/infer-type) gem.
 
-**Argstring doesn't validate the argument pattern** to some schema. It is only concerned with splitting a string into arguments following basic rules. Whether those arguments are of the right signature is outside of its scope.
+**Argstring doesn't validate the argument pattern** to some schema. It is only concerned with splitting a string into arguments following basic rules. Whether those arguments are of the right signature for some purpose is outside of its scope.
 
 
 ## Argument types
@@ -150,24 +150,26 @@ parser = Argstring::Parser.new(
 * Defines how arguments are split.
 * `/\s/` splits on whitespace (collapsed).
 * A non-whitespace character (e.g. `","`) splits only on that character, allows empty arguments, ignores surrounding whitespace, and permits spaces inside arguments without enclosure (see below).
+* `false` or an empty string disables splitting (the whole input becomes a single argument); `nil` is invalid.
 * Separator strings cannot contain newline characters.
 
 ### `assignment`
 
 * A single character string or an array of single-character strings used to assign a named argument.
-* Strings are stripped; empty results are rejected and newline characters are not allowed.
-* Set this to the empty array to disable named arguments.
+* Strings are stripped; newline characters are not allowed.
+* `false`, an empty string, or an empty array disables named arguments; `nil` is invalid.
 
 ### `escape`
 
 * Specify the single character that is the escape character.
-* The string is stripped; empty results are rejected and newline characters are not allowed.
-* Set this to `nil` to disable escaping.
+* The string is stripped; newline characters are not allowed.
+* `false` or an empty string disables escaping; `nil` is invalid.
 
 ### `enclosers`
 
 * A hash or array of hashes each with keys `open` and `close`, providing the characters that can be used to enclose (quote) part of the string, forcing it to be treated as a single token.
-* Encloser strings are stripped; empty results are rejected and newline characters are not allowed.
+* Encloser strings are stripped; newline characters are not allowed.
+* `false`, an empty string, or an empty array disables enclosers; `nil` is invalid.
 
 ### `duplicates`
 
@@ -183,7 +185,7 @@ parser = Argstring::Parser.new(
 * `true`: positional arguments also emit boolean flags using their value as the flag name.
 * `false`: flags are disabled.
 * `Regexp`/`String` (or an array of them): any positional token matching a pattern becomes a flag and is removed from the positional list. The regex is applied to the candidate token in isolation. Regex flag names follow the extraction rules above.
-* String patterns are stripped when configuring; empty strings are rejected and newline characters are not allowed. An empty array is treated as `flags: false`.
+* String patterns are stripped when configuring; newline characters are not allowed. An empty string or empty array disables flags; `nil` is invalid.
 * Flag strings must not include the separator, escape, assignment, or encloser characters.
 * If `flags` is true and `positional` is false then non-named arguments are always flags.
 * If `flags` uses patterns and `positional` is false then only matching non-named arguments are emitted as flags.

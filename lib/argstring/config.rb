@@ -106,6 +106,15 @@ module Argstring
 
 		# Ensures the separator is either the whitespace sentinel or a single non-whitespace character.
 		def validate_separator!
+			if @separator == false || @separator == ""
+				@separator = false
+				return
+			end
+
+			if @separator.nil?
+				raise ConfigurationError, "separator cannot be nil"
+			end
+
 			if @separator.is_a?(Regexp)
 				unless @separator == WHITESPACE_SEPARATOR_SENTINEL
 					raise ConfigurationError, "separator only supports the exact regex /\\s/ or a single character string"
@@ -120,18 +129,75 @@ module Argstring
 
 		# Ensures the escape character is either disabled or a single character string.
 		def validate_escape!
-			return if @escape.nil?
+			if @escape.nil?
+				raise ConfigurationError, "escape cannot be nil"
+			end
+
+			if @escape == false
+				@escape = false
+				return
+			end
+
+			if @escape.is_a?(String)
+				assert_no_newline!("escape", @escape)
+				if @escape.strip == ""
+					@escape = false
+					return
+				end
+			end
+
 			@escape = normalise_single_char!("escape", @escape)
 		end
 
 		# Ensures assignment operators are provided as single-character strings.
 		def validate_assignment!
-			@assignment = [@assignment] unless @assignment.is_a?(Array)
+			if @assignment.nil?
+				raise ConfigurationError, "assignment cannot be nil"
+			end
+
+			if @assignment == false
+				@assignment = []
+				return
+			end
+
+			if @assignment.is_a?(String)
+				assert_no_newline!("assignment operator", @assignment)
+				if @assignment.strip == ""
+					@assignment = []
+					return
+				end
+				@assignment = [@assignment]
+			elsif @assignment.is_a?(Array)
+				if @assignment.empty?
+					@assignment = []
+					return
+				end
+			else
+				@assignment = [@assignment]
+			end
+
 			@assignment = @assignment.map { |ch| normalise_single_char!("assignment operator", ch) }
 		end
 
 		# Ensures enclosers are well-formed and have single-character open/close values.
 		def validate_enclosers!
+			if @enclosers.nil?
+				raise ConfigurationError, "enclosers cannot be nil"
+			end
+
+			if @enclosers == false
+				@enclosers = []
+				return
+			end
+
+			if @enclosers.is_a?(String)
+				assert_no_newline!("enclosers", @enclosers)
+				if @enclosers.strip == ""
+					@enclosers = []
+					return
+				end
+			end
+
 			@enclosers = [@enclosers] if @enclosers.is_a?(Hash)
 			unless @enclosers.is_a?(Array)
 				raise ConfigurationError, "enclosers must be a {open:, close:} hash or an array of such hashes"
@@ -158,6 +224,10 @@ module Argstring
 
 		# Ensures the flags setting is a boolean or a String/Regexp (including arrays of those).
 		def validate_flags!
+			if @flags_setting.nil?
+				raise ConfigurationError, "flags cannot be nil"
+			end
+
 			case @flags_setting
 			when true
 				@flags_mode = :all
@@ -165,6 +235,15 @@ module Argstring
 			when false
 				@flags_mode = :none
 				@flag_patterns = []
+			when String
+				assert_no_newline!("flags string", @flags_setting)
+				if @flags_setting.strip == ""
+					@flags_mode = :none
+					@flag_patterns = []
+				else
+					@flag_patterns = [normalise_flag_pattern(@flags_setting)]
+					@flags_mode = :pattern
+				end
 			else
 				patterns = @flags_setting.is_a?(Array) ? @flags_setting : [@flags_setting]
 				if patterns.empty?

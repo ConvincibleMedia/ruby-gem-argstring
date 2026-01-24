@@ -117,4 +117,15 @@ RSpec.describe Argstring::Parser do
 			expect(result.name).to eq({})
 		end
 	end
+
+	context "with separator disabled" do
+		it "treats the entire input as a single argument" do
+			parser = described_class.new(separator: false, flags: false, positional: true)
+			result = parser.parse("alpha beta gamma")
+
+			expect(result.valid?).to eq(true)
+			expect(result.position[1].text).to eq("alpha beta gamma")
+			expect(result.position.length).to eq(1)
+		end
+	end
 end

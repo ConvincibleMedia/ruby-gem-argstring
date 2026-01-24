@@ -27,6 +27,22 @@ RSpec.describe Argstring::Config do
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
+	it "allows disabling the separator with false" do
+		config = described_class.new(separator: false)
+		expect(config.separator).to eq(false)
+	end
+
+	it "allows disabling the separator with an empty string" do
+		config = described_class.new(separator: "")
+		expect(config.separator).to eq(false)
+	end
+
+	it "rejects nil separators" do
+		expect do
+			described_class.new(separator: nil)
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
 	it "accepts a non-whitespace single-character separator" do
 		config = described_class.new(separator: ",")
 		expect(config.whitespace_separator?).to eq(false)
@@ -66,9 +82,19 @@ RSpec.describe Argstring::Config do
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
-	it "rejects empty assignment operators after stripping" do
+	it "allows disabling assignment with false" do
+		config = described_class.new(assignment: false)
+		expect(config.assignment).to eq([])
+	end
+
+	it "allows disabling assignment with an empty string" do
+		config = described_class.new(assignment: "   ")
+		expect(config.assignment).to eq([])
+	end
+
+	it "rejects nil assignment values" do
 		expect do
-			described_class.new(assignment: "   ")
+			described_class.new(assignment: nil)
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
@@ -94,6 +120,27 @@ RSpec.describe Argstring::Config do
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
+	it "allows disabling enclosers with false" do
+		config = described_class.new(enclosers: false)
+		expect(config.enclosers).to eq([])
+	end
+
+	it "allows disabling enclosers with an empty string" do
+		config = described_class.new(enclosers: "   ")
+		expect(config.enclosers).to eq([])
+	end
+
+	it "allows disabling enclosers with an empty array" do
+		config = described_class.new(enclosers: [])
+		expect(config.enclosers).to eq([])
+	end
+
+	it "rejects nil enclosers" do
+		expect do
+			described_class.new(enclosers: nil)
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
 	it "rejects empty encloser values after stripping" do
 		expect do
 			described_class.new(enclosers: { open: "   ", close: '"' })
@@ -112,20 +159,25 @@ RSpec.describe Argstring::Config do
 		expect(config.enclosers.length).to eq(1)
 	end
 
-	it "allows disabling escaping by passing nil" do
-		config = described_class.new(escape: nil)
+	it "allows disabling escaping by passing false" do
+		config = described_class.new(escape: false)
 		expect(config.escape_enabled?).to eq(false)
 	end
 
-	it "rejects empty escape strings after stripping" do
-		expect do
-			described_class.new(escape: "   ")
-		end.to raise_error(Argstring::ConfigurationError)
+	it "allows disabling escaping by passing an empty string" do
+		config = described_class.new(escape: "   ")
+		expect(config.escape_enabled?).to eq(false)
 	end
 
 	it "rejects newline escape strings" do
 		expect do
 			described_class.new(escape: "\n")
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects nil escape strings" do
+		expect do
+			described_class.new(escape: nil)
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
@@ -159,6 +211,17 @@ RSpec.describe Argstring::Config do
 	it "treats an empty flags array as disabled" do
 		config = described_class.new(flags: [])
 		expect(config.flags_disabled?).to eq(true)
+	end
+
+	it "treats an empty flags string as disabled" do
+		config = described_class.new(flags: "   ")
+		expect(config.flags_disabled?).to eq(true)
+	end
+
+	it "rejects nil flags" do
+		expect do
+			described_class.new(flags: nil)
+		end.to raise_error(Argstring::ConfigurationError)
 	end
 
 	it "rejects flag strings containing the separator" do
@@ -209,12 +272,6 @@ RSpec.describe Argstring::Config do
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
-	it "rejects empty flag strings after stripping" do
-		expect do
-			described_class.new(flags: "   ")
-		end.to raise_error(Argstring::ConfigurationError)
-	end
-
 	it "rejects flags arrays containing empty strings after stripping" do
 		expect do
 			described_class.new(flags: ["fast", "   "])
@@ -225,5 +282,28 @@ RSpec.describe Argstring::Config do
 		expect do
 			described_class.new(flags: "fast\n")
 		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "supports every permutation of disabled settings for separator/escape/assignment/enclosers/flags" do
+		# Exercise all 2^5 combinations to ensure disabling one feature never breaks another.
+		features = %i[separator escape assignment enclosers flags]
+
+		(0...(1 << features.length)).each do |mask|
+			settings = {}
+
+			settings[:separator] = false if (mask & (1 << features.index(:separator))) != 0
+			settings[:escape] = false if (mask & (1 << features.index(:escape))) != 0
+			settings[:assignment] = false if (mask & (1 << features.index(:assignment))) != 0
+			settings[:enclosers] = false if (mask & (1 << features.index(:enclosers))) != 0
+			settings[:flags] = false if (mask & (1 << features.index(:flags))) != 0
+
+			config = described_class.new(**settings)
+
+			expect(config.separator == false).to eq(settings.key?(:separator))
+			expect(config.escape_enabled?).to eq(!settings.key?(:escape))
+			expect(config.assignment.empty?).to eq(settings.key?(:assignment))
+			expect(config.enclosers.empty?).to eq(settings.key?(:enclosers))
+			expect(config.flags_disabled?).to eq(settings.key?(:flags))
+		end
 	end
 end
