@@ -1,19 +1,19 @@
 # Argstring
 
-Parse a single-line string into a structured set of sub-strings representing positional arguments, named arguments and flags.
+Parse a single-line string into a structured set of sub-strings representing **positional arguments, named arguments and flags**.
 
-Supports:
-
-* configurable separators (e.g. space, comma)
-* configurable assignment operators (e.g. `=`, `:`)
-* quoted / enclosed tokens (e.g. `"a b"`, `{a, b}`)
-* escaping (e.g. `"a \" b"`)
-* duplicate named argument handling (e.g. `a=1 a=2 a=3`)
+* Configurable argument separator (e.g. space, comma)
+* Configurable assignment operators (e.g. `=`, `:`)
+* Quoted / enclosed tokens (e.g. `"a b"`, `{a, b}`)
+* Escaping (e.g. `"a \" b"`)
+* Duplicate named argument handling (e.g. `a=1 a=2 a=3`)
 
 
 ## Basic usage
 
 ```ruby
+require 'argstring'
+
 parser = Argstring::Parser.new
 result = parser.parse('arg1 foo=bar "a b"=c')
 
@@ -23,14 +23,16 @@ result.name["foo"].text # => "bar"
 result.name["a b"].text # => "c"
 ```
 
-### Everything stays as strings
+### Take note
 
-Note that no type coercion takes place, so `a=1` is a named argument `a` with the string value `"1"`. If you want to interpret values as other types you can handle that in your own further processing step. You might want to use the `InferType` gem.
+**Everything stays as strings.** No type coercion takes place, so `a=1` is a named argument `a` with the string value `"1"`. If you want to interpret values as other types you can handle that in your own further processing step. You might want to use the [InferType](https://rubygems.org/gems/infer-type) gem.
+
+**Argstring doesn't validate the argument pattern** to some schema. It is only concerned with splitting a string into arguments following basic rules. Whether those arguments are of the right signature is outside of its scope.
 
 
 ## Argument types
 
-Argstring recognizes three kinds of arguments:
+Argstring recognises three kinds of arguments: positional, named and flag.
 
 ### Positional arguments
 
@@ -69,8 +71,8 @@ foo=bar
 Access via:
 
 ```ruby
-result.name["foo"].text
-result.name["a b"].text
+result.name["foo"].text #=> "bar"
+result.name["a b"].text #=> "c d"
 ```
 
 ### Flags
@@ -97,9 +99,10 @@ This behaviour of positionals doubling as flags can be adjusted by configuration
 
 Flag name extraction rules for regex patterns:
 
-* If the regex has a named capture group called `flag`, that capture value becomes the flag name.
-* If the regex is anchored to the start (`^` or `\A`) or end (`$`, `\z`, `\Z`) of the token, the matched prefix/suffix is removed and the remainder becomes the flag name (it cannot be empty).
-* Otherwise, no stripping occurs and the entire token becomes the flag name.
+* If the regex has a named capture group called `flag`, that capture value becomes the candidate flag.
+* If the regex is anchored to the start (`^` or `\A`) or end (`$`, `\z`, `\Z`) of the token, the matched prefix/suffix is removed and the remainder becomes the candidate flag.
+* Otherwise, the whole regex match becomes the candidate flag.
+* The candidate flag is stripped of surrounding whitespace; if the result is empty, the argument is removed entirely (no flag set and not positional).
 
 Examples:
 
@@ -147,20 +150,24 @@ parser = Argstring::Parser.new(
 * Defines how arguments are split.
 * `/\s/` splits on whitespace (collapsed).
 * A non-whitespace character (e.g. `","`) splits only on that character, allows empty arguments, ignores surrounding whitespace, and permits spaces inside arguments without enclosure (see below).
+* Separator strings cannot contain newline characters.
 
 ### `assignment`
 
-* Array of characters that are used to assign a named argument.
+* A single character string or an array of single-character strings used to assign a named argument.
+* Strings are stripped; empty results are rejected and newline characters are not allowed.
 * Set this to the empty array to disable named arguments.
 
 ### `escape`
 
 * Specify the single character that is the escape character.
-* Set this to the empty string to disable escaping.
+* The string is stripped; empty results are rejected and newline characters are not allowed.
+* Set this to `nil` to disable escaping.
 
 ### `enclosers`
 
-* Array of hashes each with keys `open` and `close`, providing the characters that can be used to enclose (quote) part of the string, forcing it to be treated as a single token.
+* A hash or array of hashes each with keys `open` and `close`, providing the characters that can be used to enclose (quote) part of the string, forcing it to be treated as a single token.
+* Encloser strings are stripped; empty results are rejected and newline characters are not allowed.
 
 ### `duplicates`
 
@@ -176,8 +183,11 @@ parser = Argstring::Parser.new(
 * `true`: positional arguments also emit boolean flags using their value as the flag name.
 * `false`: flags are disabled.
 * `Regexp`/`String` (or an array of them): any positional token matching a pattern becomes a flag and is removed from the positional list. The regex is applied to the candidate token in isolation. Regex flag names follow the extraction rules above.
+* String patterns are stripped when configuring; empty strings are rejected and newline characters are not allowed. An empty array is treated as `flags: false`.
+* Flag strings must not include the separator, escape, assignment, or encloser characters.
 * If `flags` is true and `positional` is false then non-named arguments are always flags.
 * If `flags` uses patterns and `positional` is false then only matching non-named arguments are emitted as flags.
+* Separator, escape, assignment, encloser, and flag strings must be mutually unique (open==close within an encloser pair is the only exception).
 
 
 ## Result object

@@ -205,9 +205,12 @@ module Argstring
 			end
 
 			if @config.flags_pattern?
-				flag_name_text = @config.flag_name_from_candidate(value_token.text)
-				unless flag_name_text.nil?
-					add_flag_argument!(all_args, flag_args, flag_hash, value_token, flag_name_text: flag_name_text)
+				flag_match = @config.flag_name_from_candidate(value_token.text)
+				if flag_match == Config::FLAG_DROP
+					return pos_index
+				end
+				unless flag_match.nil?
+					add_flag_argument!(all_args, flag_args, flag_hash, value_token, flag_name_text: flag_match)
 					return pos_index
 				end
 				if @config.positional_enabled

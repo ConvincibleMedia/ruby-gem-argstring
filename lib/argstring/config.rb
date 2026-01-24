@@ -5,6 +5,7 @@ module Argstring
 	class Config
 		DEFAULT_ENCLOSERS = [{ open: '"', close: '"' }, { open: "'", close: "'" }].freeze
 		WHITESPACE_SEPARATOR_SENTINEL = /\s/
+		FLAG_DROP = :drop
 
 		attr_reader :separator, :escape, :assignment, :enclosers, :duplicates, :flags_enabled, :positional_enabled
 
@@ -31,7 +32,7 @@ module Argstring
 
 		# Returns true when an escape character is configured and active.
 		def escape_enabled?
-			@escape && @escape != ""
+			!!(@escape && @escape != "")
 		end
 
 		# Returns true when the character is any whitespace character.
@@ -66,7 +67,7 @@ module Argstring
 			@flags_mode == :none
 		end
 
-		# Returns the flag name for a candidate token when it matches a flag pattern, or nil otherwise.
+		# Returns the flag name for a candidate token, FLAG_DROP when it matches but strips to empty, or nil otherwise.
 		def flag_name_from_candidate(text)
 			return nil unless flags_pattern?
 
@@ -74,12 +75,11 @@ module Argstring
 				if pattern.is_a?(Regexp)
 					match = pattern.match(text)
 					next unless match
-					extracted_name = flag_name_from_regexp(pattern, match, text)
-					return extracted_name unless extracted_name.nil?
-					next
+					candidate = flag_name_from_regexp(pattern, match, text)
+					return normalise_flag_candidate(candidate)
 				end
 
-				return text if pattern == text
+				return normalise_flag_candidate(text) if pattern == text
 			end
 
 			nil
@@ -100,6 +100,7 @@ module Argstring
 			validate_enclosers!
 			validate_duplicates!
 			validate_flags!
+			validate_flag_string_characters!
 			validate_character_uniqueness!
 		end
 
@@ -119,34 +120,33 @@ module Argstring
 
 		# Ensures the escape character is either disabled or a single character string.
 		def validate_escape!
-			return if @escape.nil? || @escape == ""
-			validate_single_char!("escape", @escape)
+			return if @escape.nil?
+			@escape = normalise_single_char!("escape", @escape)
 		end
 
 		# Ensures assignment operators are provided as single-character strings.
 		def validate_assignment!
-			unless @assignment.is_a?(Array)
-				raise ConfigurationError, "assignment must be an array of single-character strings"
-			end
-			@assignment.each { |ch| validate_single_char!("assignment operator", ch) }
+			@assignment = [@assignment] unless @assignment.is_a?(Array)
+			@assignment = @assignment.map { |ch| normalise_single_char!("assignment operator", ch) }
 		end
 
 		# Ensures enclosers are well-formed and have single-character open/close values.
 		def validate_enclosers!
+			@enclosers = [@enclosers] if @enclosers.is_a?(Hash)
 			unless @enclosers.is_a?(Array)
-				raise ConfigurationError, "enclosers must be an array of {open:, close:} hashes"
+				raise ConfigurationError, "enclosers must be a {open:, close:} hash or an array of such hashes"
 			end
 
+			normalised = []
 			@enclosers.each do |pair|
 				unless pair.is_a?(Hash) && pair.key?(:open) && pair.key?(:close)
 					raise ConfigurationError, "each encloser must be a hash with keys :open and :close"
 				end
-				validate_single_char!("encloser open", pair[:open])
-				validate_single_char!("encloser close", pair[:close])
-				if pair[:open] == "" || pair[:close] == ""
-					raise ConfigurationError, "encloser open/close cannot be empty"
-				end
+				open_value = normalise_single_char!("encloser open", pair[:open])
+				close_value = normalise_single_char!("encloser close", pair[:close])
+				normalised << { open: open_value, close: close_value }
 			end
+			@enclosers = normalised
 		end
 
 		# Ensures duplicates mode is one of the supported options.
@@ -165,20 +165,47 @@ module Argstring
 			when false
 				@flags_mode = :none
 				@flag_patterns = []
-			when String, Regexp
-				@flags_mode = :pattern
-				@flag_patterns = [@flags_setting]
-			when Array
-				unless @flags_setting.all? { |pattern| pattern.is_a?(String) || pattern.is_a?(Regexp) }
-					raise ConfigurationError, "flags must be true/false, a String/Regexp, or an array of Strings/Regexps"
-				end
-				@flags_mode = :pattern
-				@flag_patterns = @flags_setting.dup
 			else
-				raise ConfigurationError, "flags must be true/false, a String/Regexp, or an array of Strings/Regexps"
+				patterns = @flags_setting.is_a?(Array) ? @flags_setting : [@flags_setting]
+				if patterns.empty?
+					@flags_mode = :none
+					@flag_patterns = []
+				else
+					@flag_patterns = patterns.map { |pattern| normalise_flag_pattern(pattern) }
+					@flags_mode = :pattern
+				end
 			end
 
 			@flags_enabled = !flags_disabled?
+		end
+
+		# Ensures flag strings do not include separator/escape/assignment/enclosers.
+		def validate_flag_string_characters!
+			return unless flags_pattern?
+
+			flag_strings = @flag_patterns.select { |pattern| pattern.is_a?(String) }
+			return if flag_strings.empty?
+
+			reserved = []
+			reserved << @separator if @separator.is_a?(String)
+			reserved << @escape if escape_enabled?
+			reserved.concat(@assignment)
+			@enclosers.each do |pair|
+				reserved << pair[:open]
+				reserved << pair[:close] unless pair[:close] == pair[:open]
+			end
+
+			flag_strings.each do |flag|
+				if whitespace_separator? && flag =~ /\s/
+					raise ConfigurationError, "flag strings cannot include the separator"
+				end
+				reserved.each do |token|
+					next if token.nil? || token == ""
+					if flag.include?(token)
+						raise ConfigurationError, "flag strings cannot include separator/escape/assignment/enclosers"
+					end
+				end
+			end
 		end
 
 		# Returns the flag name derived from a regex match using the extraction rules.
@@ -188,20 +215,37 @@ module Argstring
 			end
 
 			if regex_prefix_definition?(pattern)
-				return nil unless match.begin(0) == 0
 				remainder = text[match[0].length..-1] || ""
-				return nil if remainder == ""
 				return remainder
 			end
 
 			if regex_suffix_definition?(pattern)
-				return nil unless match.end(0) == text.length
 				remainder = text[0...-match[0].length]
-				return nil if remainder == ""
 				return remainder
 			end
 
-			text
+			match[0]
+		end
+
+		# Normalises a candidate flag name, stripping whitespace and returning a drop marker for empties.
+		def normalise_flag_candidate(candidate)
+			trimmed = candidate.to_s.strip
+			return FLAG_DROP if trimmed == ""
+			trimmed
+		end
+
+		# Normalises a flag pattern, stripping whitespace from strings and rejecting empty results.
+		def normalise_flag_pattern(pattern)
+			return pattern if pattern.is_a?(Regexp)
+			unless pattern.is_a?(String)
+				raise ConfigurationError, "flags must be true/false, a String/Regexp, or an array of Strings/Regexps"
+			end
+			assert_no_newline!("flags string", pattern)
+			stripped = pattern.strip
+			if stripped == ""
+				raise ConfigurationError, "flags strings cannot be empty"
+			end
+			stripped
 		end
 
 		# Returns true when the regex defines a prefix to strip (anchored at the start only).
@@ -253,11 +297,36 @@ module Argstring
 			backslash_count.even?
 		end
 
+		# Raises when the value contains newline characters.
+		def assert_no_newline!(label, value)
+			return unless value.is_a?(String)
+			if value.include?("\n") || value.include?("\r")
+				raise ConfigurationError, "#{label} cannot contain newlines"
+			end
+		end
+
+		# Normalises a single-character string by stripping whitespace and validating non-emptiness.
+		def normalise_single_char!(label, value)
+			unless value.is_a?(String)
+				raise ConfigurationError, "#{label} must be a single-character string"
+			end
+			assert_no_newline!(label, value)
+			stripped = value.strip
+			if stripped == ""
+				raise ConfigurationError, "#{label} cannot be empty"
+			end
+			unless stripped.length == 1
+				raise ConfigurationError, "#{label} must be a single-character string"
+			end
+			stripped
+		end
+
 		# Ensures the supplied value is a single-character string.
 		def validate_single_char!(label, value)
 			unless value.is_a?(String) && value.length == 1
 				raise ConfigurationError, "#{label} must be a single-character string"
 			end
+			assert_no_newline!(label, value)
 		end
 
 		# Ensures parser-relevant characters do not collide across configuration options.
@@ -273,9 +342,10 @@ module Argstring
 				encloser_chars << pair[:close] unless pair[:close] == pair[:open]
 			end
 
-			all = chars + encloser_chars
+			flag_strings = @flag_patterns.select { |pattern| pattern.is_a?(String) }
+			all = chars + encloser_chars + flag_strings
 			if all.uniq.length != all.length
-				raise ConfigurationError, "separator/escape/assignment/enclosers must use unique characters (except open==close within an encloser pair)"
+				raise ConfigurationError, "separator/escape/assignment/enclosers/flags must use unique strings (except open==close within an encloser pair)"
 			end
 		end
 	end

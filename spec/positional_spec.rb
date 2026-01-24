@@ -63,6 +63,16 @@ RSpec.describe Argstring::Parser do
 		expect(result.flag["fast"]).to eq(true)
 	end
 
+	it "drops matched flags when the stripped candidate is empty" do
+		parser = described_class.new(flags: /^--/)
+		result = parser.parse("-- --go")
+
+		expect(result.valid?).to eq(true)
+		expect(result.position).to eq({})
+		expect(result.flag["go"]).to eq(true)
+		expect(result.flags.length).to eq(1)
+	end
+
 	it "when positional=false and flags use patterns, only matching tokens are emitted as flags" do
 		parser = described_class.new(positional: false, flags: /^--/)
 		result = parser.parse("alpha --beta gamma --delta")

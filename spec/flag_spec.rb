@@ -41,14 +41,13 @@ RSpec.describe Argstring::Parser do
 		expect(result.position[1].text).to eq("run")
 	end
 
-	it "strips prefix matches and ignores empty remainders" do
-		parser = described_class.new(flags: /^--/)
-		result = parser.parse("-- --go")
+	it "strips whitespace from extracted candidate flags" do
+		parser = described_class.new(flags: /^(?<flag>\s*fast\s*)$/)
+		result = parser.parse(%q{"  fast  "})
 
 		expect(result.valid?).to eq(true)
-		expect(result.position[1].text).to eq("--")
-		expect(result.positional.length).to eq(1)
-		expect(result.flag["go"]).to eq(true)
+		expect(result.position).to eq({})
+		expect(result.flag["fast"]).to eq(true)
 	end
 
 	it "strips suffix matches when the regex is end-anchored" do
@@ -60,11 +59,12 @@ RSpec.describe Argstring::Parser do
 		expect(result.flag["lights"]).to eq(true)
 	end
 
-	it "does not strip for non-prefix or non-suffix regexes" do
-		parser = described_class.new(flags: /--/)
-		result = parser.parse("--fast")
+	it "uses the regex match as the flag name for non-prefix or non-suffix regexes" do
+		parser = described_class.new(flags: /fast/)
+		result = parser.parse("--fast--")
 
 		expect(result.valid?).to eq(true)
-		expect(result.flag["--fast"]).to eq(true)
+		expect(result.position).to eq({})
+		expect(result.flag["fast"]).to eq(true)
 	end
 end
