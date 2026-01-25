@@ -2,6 +2,8 @@
 
 ## v0.2.0
 
+This version is in progress.
+
 * **Breaking**: `Argument#value` now returns the raw value text instead of a `Value` token. Full `Value` tokens remain accessible on `Argument#values`. `.values.first.text` is now equivalent to `.value`.
 * More control over flags:
   * `flags` configuration parameter can now be a String or Regexp (or array of a mix of them) to specify unambiguously what counts as a flag.
