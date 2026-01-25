@@ -10,10 +10,11 @@ module Argstring
 				@scanner = Scanner.new(@rules)
 			end
 
-			# Find all top-level assignment operators in the segment.
-			# Returns array of indices into the segment string.
-			def indices(segment, errors:)
-				indices = []
+			# Finds all top-level assignment operators in the segment.
+			# Returns array of hashes with :index and :length keys.
+			def matches(segment, errors:)
+				matches = []
+				skip_until_index = -1
 
 				terminated = @scanner.scan(
 					segment,
@@ -29,12 +30,18 @@ module Argstring
 				) do |event|
 					next unless event.kind == :char
 					next if event.in_enclosure
-					indices << event.index if @rules.assignment.include?(event.text)
+					next if event.index < skip_until_index
+
+					match_length = @rules.assignment_match_length_at(segment, event.index)
+					next unless match_length
+					matches << { index: event.index, length: match_length }
+					# Prevent overlapping operators from being counted twice.
+					skip_until_index = event.index + match_length
 				end
 
 				return [] unless terminated
 
-				indices
+				matches
 			end
 		end
 	end

@@ -30,6 +30,15 @@ RSpec.describe Argstring::Parser do
 		expect(result.errors.first.code).to eq(:missing_value)
 	end
 
+	it "fails on missing value with a multi-character assignment operator" do
+		parser = described_class.new(assignment: "==")
+
+		result = parser.parse("key==")
+
+		expect(result.valid?).to eq(false)
+		expect(result.errors.first.code).to eq(:missing_value)
+	end
+
 	it "fails on unterminated enclosure at top level" do
 		parser = described_class.new
 
@@ -61,5 +70,14 @@ RSpec.describe Argstring::Parser do
 		result = parser.parse(%q{"abc\"})
 
 		expect(result.valid?).to eq(false)
+	end
+
+	it "fails on missing name with a multi-character assignment operator" do
+		parser = described_class.new(assignment: "==")
+
+		result = parser.parse("==value")
+
+		expect(result.valid?).to eq(false)
+		expect(result.errors.first.code).to eq(:missing_name)
 	end
 end

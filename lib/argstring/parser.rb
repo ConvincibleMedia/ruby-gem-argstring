@@ -93,18 +93,18 @@ module Argstring
 
 		# Parses a segment into either a named argument or a positional value token.
 		def parse_segment(segment, raw_segment:, errors:)
-			assignment_indices = @assignment_finder.indices(segment, errors: errors)
+			assignment_matches = @assignment_finder.matches(segment, errors: errors)
 			return nil if errors.any?
 
 			# No assignment operators => positional
-			if assignment_indices.length == 0
+			if assignment_matches.length == 0
 				value_token = @token_parser.parse_value(segment, raw: raw_segment, errors: errors)
 				return nil if errors.any?
 				return { kind: :positional, value_token: value_token }
 			end
 
 			# More than one assignment operator in a single segment is always invalid
-			if assignment_indices.length > 1
+			if assignment_matches.length > 1
 				errors << ParseError.new(
 					code: :multiple_assignment,
 					message: "Multiple assignment operators in one argument",
@@ -114,18 +114,20 @@ module Argstring
 			end
 
 			# Exactly one assignment operator
-			idx = assignment_indices[0]
+			match = assignment_matches[0]
+			idx = match[:index]
+			length = match[:length]
 
 			# If the entire segment is just the assignment operator, treat it as a positional literal.
-			# This allows '=' (or other configured assignment chars) to be used as a positional/flag.
-			if segment.length == 1 && @rules.assignment.include?(segment)
+			# This allows the assignment operator itself to be used as a positional/flag.
+			if segment.length == length
 				value_token = @token_parser.parse_value(segment, raw: raw_segment, errors: errors)
 				return nil if errors.any?
 				return { kind: :positional, value_token: value_token }
 			end
 
 			left_raw = segment[0...idx]
-			right_raw = segment[(idx + 1)..-1] || ""
+			right_raw = segment[(idx + length)..-1] || ""
 
 			# Non-whitespace separator: ignore whitespace immediately around '=' (outside enclosures).
 			unless @rules.whitespace_separator?

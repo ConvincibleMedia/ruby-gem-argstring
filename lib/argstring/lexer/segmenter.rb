@@ -20,6 +20,7 @@ module Argstring
 				segments = []
 				buffer = +""
 				skipping_whitespace = false
+				skip_until_index = -1
 
 				terminated = @scanner.scan(
 					argstring,
@@ -32,6 +33,10 @@ module Argstring
 						)
 					end
 				) do |event|
+					if event.index < skip_until_index
+						next
+					end
+
 					if skipping_whitespace
 						if event.kind == :char && !event.in_enclosure && @rules.whitespace_char?(event.text)
 							next
@@ -39,10 +44,15 @@ module Argstring
 						skipping_whitespace = false
 					end
 
-					if event.kind == :char && !event.in_enclosure && @rules.separator_boundary_at?(argstring, event.index)
-						flush_segment!(segments, buffer)
-						skipping_whitespace = @rules.whitespace_separator?
-						next
+					if event.kind == :char && !event.in_enclosure
+						match_length = @rules.separator_match_length_at(argstring, event.index)
+						if match_length
+							flush_segment!(segments, buffer)
+							skipping_whitespace = @rules.whitespace_separator?
+							# Skip the remaining characters in a multi-character separator.
+							skip_until_index = event.index + match_length
+							next
+						end
 					end
 
 					buffer << event.text

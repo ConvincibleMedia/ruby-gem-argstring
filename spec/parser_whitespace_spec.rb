@@ -118,6 +118,58 @@ RSpec.describe Argstring::Parser do
 		end
 	end
 
+	context "with a multi-character assignment operator" do
+		it "parses named arguments using the operator" do
+			parser = described_class.new(assignment: "==", flags: false, positional: true)
+			result = parser.parse("a==b")
+
+			expect(result.valid?).to eq(true)
+			expect(result.name["a"].text).to eq("b")
+		end
+
+		it "ignores the operator when it appears inside an enclosure" do
+			parser = described_class.new(assignment: "==", flags: false, positional: true)
+			result = parser.parse(%q{"a==b"})
+
+			expect(result.valid?).to eq(true)
+			expect(result.position[1].text).to eq("a==b")
+			expect(result.name).to eq({})
+		end
+
+		it "allows the operator itself as a positional argument" do
+			parser = described_class.new(assignment: "==", flags: false, positional: true)
+			result = parser.parse("==")
+
+			expect(result.valid?).to eq(true)
+			expect(result.position[1].text).to eq("==")
+		end
+
+		it "treats escaped operator characters as literal text" do
+			parser = described_class.new(assignment: "==", flags: false, positional: true)
+			result = parser.parse(%q{a\==b})
+
+			expect(result.valid?).to eq(true)
+			expect(result.position[1].text).to eq("a==b")
+			expect(result.name).to eq({})
+		end
+
+		it "allows operator characters to appear inside values" do
+			parser = described_class.new(assignment: "==", flags: false, positional: true)
+			result = parser.parse("a===b")
+
+			expect(result.valid?).to eq(true)
+			expect(result.name["a"].text).to eq("=b")
+		end
+
+		it "errors on multiple operators in a single segment" do
+			parser = described_class.new(assignment: "==", flags: false, positional: true)
+			result = parser.parse("a==b==c")
+
+			expect(result.valid?).to eq(false)
+			expect(result.errors.join(" ")).to match(/Multiple assignment operators/)
+		end
+	end
+
 	context "with separator disabled" do
 		it "treats the entire input as a single argument" do
 			parser = described_class.new(separator: false, flags: false, positional: true)

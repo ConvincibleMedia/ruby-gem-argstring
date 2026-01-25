@@ -2,8 +2,8 @@
 
 Parse a single-line string into a structured set of sub-strings representing **positional arguments, named arguments and flags**.
 
-* Configurable argument separator (e.g. space, comma)
-* Configurable assignment operators (e.g. `=`, `:`)
+* Configurable argument separator (e.g. space, comma, `||`)
+* Configurable assignment operators (e.g. `=`, `:`, `==`)
 * Quoted / enclosed tokens (e.g. `"a b"`, `{a, b}`)
 * Escaping (e.g. `"a \" b"`)
 * Duplicate named argument handling (e.g. `a=1 a=2 a=3`)
@@ -149,14 +149,14 @@ parser = Argstring::Parser.new(
 
 * Defines how arguments are split.
 * `/\s/` splits on whitespace (collapsed).
-* A non-whitespace character (e.g. `","`) splits only on that character, allows empty arguments, ignores surrounding whitespace, and permits spaces inside arguments without enclosure (see below).
+* A non-whitespace string (e.g. `","` or `"||"`) splits only on that string, allows empty arguments, ignores surrounding whitespace, and permits spaces inside arguments without enclosure (see below).
 * `false` or an empty string disables splitting (the whole input becomes a single argument); `nil` is invalid.
-* Separator strings cannot contain newline characters.
+* Separator strings cannot contain whitespace or newline characters.
 
 ### `assignment`
 
-* A single character string or an array of single-character strings used to assign a named argument.
-* Strings are stripped; newline characters are not allowed.
+* A string or an array of strings used to assign a named argument.
+* Strings are stripped; whitespace and newline characters are not allowed.
 * `false`, an empty string, or an empty array disables named arguments; `nil` is invalid.
 
 ### `escape`
@@ -189,7 +189,7 @@ parser = Argstring::Parser.new(
 * Flag strings must not include the separator, escape, assignment, or encloser characters.
 * If `flags` is true and `positional` is false then non-named arguments are always flags.
 * If `flags` uses patterns and `positional` is false then only matching non-named arguments are emitted as flags.
-* Separator, escape, assignment, encloser, and flag strings must be mutually unique (open==close within an encloser pair is the only exception).
+* Separator, escape, assignment, encloser, and flag strings must be mutually unique (open==close within an encloser pair is the only exception). Separator/escape/assignment/encloser strings must not overlap or contain one another.
 
 
 ## Result object
@@ -319,13 +319,13 @@ a = b        # => positional "a", positional "=", positional "b"
 "a b = c"    # => a single positional argument with the value "a b = c"
 ```
 
-### Non-whitespace separator (e.g. comma)
+### Non-whitespace separator (e.g. comma or double-pipe)
 
 ```ruby
 separator: ","
 ```
 
-* Arguments are split only on the separator character
+* Arguments are split only on the separator string
 * Whitespace **around segments is ignored**
 * Whitespace **around assignment operators is ignored**
 * Whitespace inside segments is preserved

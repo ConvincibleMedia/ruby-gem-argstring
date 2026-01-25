@@ -44,14 +44,20 @@ RSpec.describe Argstring::Config do
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
-	it "accepts a non-whitespace single-character separator" do
+	it "accepts a non-whitespace separator string" do
 		config = described_class.new(separator: ",")
 		expect(config.build_rules.whitespace_separator?).to eq(false)
 	end
 
-	it "rejects multi-character separator strings" do
+	it "accepts multi-character separator strings" do
+		config = described_class.new(separator: "||")
+		expect(config.separator).to eq("||")
+		expect(config.build_rules.whitespace_separator?).to eq(false)
+	end
+
+	it "rejects separators containing whitespace characters" do
 		expect do
-			described_class.new(separator: ",,")
+			described_class.new(separator: "| |")
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
@@ -61,10 +67,9 @@ RSpec.describe Argstring::Config do
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
-	it "rejects assignment operators that are not single characters" do
-		expect do
-			described_class.new(assignment: "==")
-		end.to raise_error(Argstring::ConfigurationError)
+	it "accepts multi-character assignment operators" do
+		config = described_class.new(assignment: "==")
+		expect(config.assignment).to eq(["=="])
 	end
 
 	it "accepts assignment as a single string" do
@@ -80,6 +85,12 @@ RSpec.describe Argstring::Config do
 	it "rejects newline assignment operators" do
 		expect do
 			described_class.new(assignment: "\n")
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects assignment operators containing whitespace characters" do
+		expect do
+			described_class.new(assignment: "= =")
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 
@@ -152,6 +163,42 @@ RSpec.describe Argstring::Config do
 		# '=' used both as assignment and as encloser char should be rejected.
 		expect do
 			described_class.new(enclosers: [{ open: "=", close: "=" }])
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects assignment operators containing the separator string" do
+		expect do
+			described_class.new(separator: "||", assignment: "a||b")
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects separators containing an assignment operator" do
+		expect do
+			described_class.new(separator: "==", assignment: "=")
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects assignment operators containing the escape character" do
+		expect do
+			described_class.new(escape: "\\", assignment: "a\\b")
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects separators containing the escape character" do
+		expect do
+			described_class.new(separator: "\\\\", escape: "\\")
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects assignment operators containing another assignment operator" do
+		expect do
+			described_class.new(assignment: ["==", "==="])
+		end.to raise_error(Argstring::ConfigurationError)
+	end
+
+	it "rejects duplicate assignment operators" do
+		expect do
+			described_class.new(assignment: ["==", "=="])
 		end.to raise_error(Argstring::ConfigurationError)
 	end
 

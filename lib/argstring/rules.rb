@@ -58,6 +58,11 @@ module Argstring
 			@characters.separator_boundary_at?(string, index)
 		end
 
+		# Returns the separator match length at the given index, or nil when no match is present.
+		def separator_match_length_at(string, index)
+			@characters.separator_match_length_at(string, index)
+		end
+
 		# Returns true when all positionals should also emit flags.
 		def flags_all_positionals?
 			@flags.all_positionals?
@@ -91,6 +96,11 @@ module Argstring
 		# Returns true when the supplied text matches any configured flag pattern.
 		def flag_candidate?(text)
 			@flags.flag_candidate?(text)
+		end
+
+		# Returns the assignment operator length at the given index, or nil when no match is present.
+		def assignment_match_length_at(string, index)
+			@characters.assignment_match_length_at(string, index)
 		end
 	end
 end

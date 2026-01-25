@@ -21,8 +21,20 @@ RSpec.describe Argstring::Parser do
 		expect(result.valid?).to eq(true)
 	end
 
+	it "does not crash on only multi-character separators" do
+		multi_parser = described_class.new(separator: "||")
+		result = multi_parser.parse("||||")
+		expect(result.valid?).to eq(true)
+	end
+
 	it "does not crash on only assignment operators" do
 		result = parser.parse("=,=,=")
+		expect(result.valid?).to eq(true)
+	end
+
+	it "does not crash on only multi-character assignment operators" do
+		multi_parser = described_class.new(separator: ",", assignment: "==")
+		result = multi_parser.parse("==,==,==")
 		expect(result.valid?).to eq(true)
 	end
 

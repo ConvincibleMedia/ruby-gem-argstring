@@ -38,11 +38,29 @@ module Argstring
 
 			# Returns true when the separator boundary is present at the given index.
 			def separator_boundary_at?(string, index)
+				!separator_match_length_at(string, index).nil?
+			end
+
+			# Returns the separator match length at the given index, or nil when no match is present.
+			def separator_match_length_at(string, index)
 				character = string[index]
-				return false unless character
-				return whitespace_char?(character) if whitespace_separator?
-				return false unless @separator
-				character == @separator
+				return nil unless character
+				if whitespace_separator?
+					return 1 if whitespace_char?(character)
+					return nil
+				end
+				return nil unless @separator
+				return nil unless string[index, @separator.length] == @separator
+				@separator.length
+			end
+
+			# Returns the assignment operator length at the given index, or nil when no match is present.
+			def assignment_match_length_at(string, index)
+				return nil if @assignment.empty?
+				@assignment.each do |operator|
+					return operator.length if string[index, operator.length] == operator
+				end
+				nil
 			end
 		end
 	end

@@ -36,11 +36,36 @@ module Argstring
 				stripped
 			end
 
+			# Normalises a non-empty string by trimming and validating its contents.
+			def normalise_non_empty_string!(label, value, allow_whitespace: false)
+				unless value.is_a?(String)
+					raise ConfigurationError, "#{label} must be a string"
+				end
+				validate_no_newline!(label, value)
+				stripped = value.strip
+				if stripped == ""
+					raise ConfigurationError, "#{label} cannot be empty"
+				end
+				if !allow_whitespace && stripped =~ /\s/
+					raise ConfigurationError, "#{label} cannot include whitespace"
+				end
+				stripped
+			end
+
 			# Normalises a disableable single-character setting into either the disabled value or a single character.
 			def normalise_disableable_single_char_setting!(label, value, disabled_value:, string_label: nil)
 				normalised = normalise_disableable_setting!(label, value, disabled_value: disabled_value, string_label: string_label)
 				return normalised if normalised == disabled_value
 				normalise_single_char!(label, normalised)
+			end
+
+			# Normalises a disableable setting into an array of non-empty strings, returning an empty array when disabled.
+			def normalise_disableable_string_array_setting!(label, value, disabled_value:, string_label: nil, element_label: nil, allow_whitespace: false)
+				element_label ||= string_label || label
+				normalised = normalise_disableable_setting!(label, value, disabled_value: disabled_value, string_label: string_label)
+				normalised = wrap_array(normalised)
+				return [] if normalised.empty?
+				normalised.map { |token| normalise_non_empty_string!(element_label, token, allow_whitespace: allow_whitespace) }
 			end
 
 			# Normalises a disableable setting into an array of single characters, returning an empty array when disabled.
