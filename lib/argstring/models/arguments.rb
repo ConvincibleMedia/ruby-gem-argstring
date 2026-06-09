@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	class Arguments
 		attr_reader :valid, :errors, :all, :positional, :named, :flags
 		attr_reader :position, :name, :flag

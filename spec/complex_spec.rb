@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	it "parses a realistic mixed argument string with whitespace separator" do
 		parser = described_class.new
 

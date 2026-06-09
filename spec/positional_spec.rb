@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	it "when positional=true and flags=true, positional tokens produce both positional and flag arguments" do
 		parser = described_class.new(positional: true, flags: true)
 		result = parser.parse("x y")

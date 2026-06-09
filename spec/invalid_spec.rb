@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	it "fails on multiple assignment operators in one segment" do
 		parser = described_class.new
 

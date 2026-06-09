@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	it "flags for enclosed positional tokens preserve enclosure metadata on the Name token" do
 		parser = described_class.new(positional: true, flags: true)
 		result = parser.parse(%q{"hello world"})

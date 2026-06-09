@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	class Config
 		# Generic normalisation helpers for Config; include it to convert inputs into consistent internal shapes.
 		module Normaliser

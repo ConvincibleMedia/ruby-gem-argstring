@@ -6,7 +6,7 @@ require_relative "rules/characters"
 require_relative "rules/flags"
 require_relative "rules"
 
-module Argstring
+module ArgString
 	# Configuration object for the parser; instantiate with keyword arguments then call #build_rules to obtain the derived rule set.
 	class Config
 		include Validation

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	class Value < Token
 	end
 end

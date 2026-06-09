@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	# Encapsulates separator, escape, assignment, and enclosure behaviour derived from configuration.
 	class Rules
 		# Provides character-level rules used across the lexer and parser.

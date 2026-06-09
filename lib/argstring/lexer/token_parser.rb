@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	module Lexer
 		# Parses name and value tokens from segments using enclosure and escape rules.
 		class TokenParser

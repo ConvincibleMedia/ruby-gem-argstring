@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	# Provides supporting classes used by Parser for argument construction.
 	class Parser
 		# Builds Arguments collections while keeping hashes and arrays consistent.

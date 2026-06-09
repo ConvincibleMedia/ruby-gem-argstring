@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	# Parser for arg strings; instantiate and call #parse to obtain structured arguments.
 	class Parser
 		# Builds a parser with a validated configuration; supply keyword arguments to override defaults.
@@ -25,7 +25,7 @@ module Argstring
 		def parse(argstring)
 			result = parse_internal(argstring.to_s)
 			unless result.valid?
-				warn("Argstring: #{result.error_messages.join('; ')}")
+				warn("ArgString: #{result.error_messages.join('; ')}")
 			end
 			result
 		end

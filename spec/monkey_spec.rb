@@ -3,7 +3,7 @@
 require "spec_helper"
 require "securerandom"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	let(:parser) { described_class.new(separator: ",") }
 
 	it "does not crash on empty input" do
@@ -42,7 +42,7 @@ RSpec.describe Argstring::Parser do
 		input = %q{=,"",\\,"\",',,,==,a==b}
 
 		result = parser.parse(input)
-		expect(result).to be_a(Argstring::Arguments)
+		expect(result).to be_a(ArgString::Arguments)
 	end
 
 	it "handles random ASCII garbage without raising exceptions" do

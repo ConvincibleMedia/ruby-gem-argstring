@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	module Lexer
 		# Scans a string while applying enclosure and escape rules, yielding raw events to callers.
 		class Scanner

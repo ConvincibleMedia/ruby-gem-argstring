@@ -5,7 +5,7 @@ require_relative 'lib/argstring/version'
 
 Gem::Specification.new do |spec|
 	spec.name          = 'argstring'
-	spec.version       = Argstring::VERSION
+	spec.version       = ArgString::VERSION
 	spec.authors       = ['Convincible Media']
 	spec.email         = ['development@convincible.media']
 

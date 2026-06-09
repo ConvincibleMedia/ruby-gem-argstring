@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	it "duplicates :last makes the last value primary and prepends values" do
 		parser = described_class.new(flags: false, positional: false, duplicates: :last)
 		result = parser.parse("a=1 a=2 a=3")

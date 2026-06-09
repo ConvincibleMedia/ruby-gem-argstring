@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	# Represents a parsed argument and its resolved value(s), exposing the effective value as raw text.
 	class Argument
 		# kind: :positional, :named, :flag

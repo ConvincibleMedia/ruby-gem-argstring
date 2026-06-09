@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	module Lexer
 		# Splits an argument string into raw segments according to separator, enclosure, and escape rules.
 		class Segmenter

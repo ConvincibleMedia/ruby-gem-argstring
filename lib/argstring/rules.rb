@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	# Aggregates behavioural rules derived from configuration; use it as the single input to lexer and parser components.
 	class Rules
 		attr_reader :characters, :flags, :duplicates, :positional_enabled

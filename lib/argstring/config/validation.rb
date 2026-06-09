@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	class Config
 		# Shared validation helpers for configuration normalisation; validators check inputs and raise without mutating them.
 		module Validation

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	# These cases exercise every permutation of disabled separator/escape/assignment/enclosers/flags.
 	# Each case uses the same input and asserts the parsed output explicitly.
 	INPUT = 'alpha=bravo "charlie delta" echo\\\\foxtrot'

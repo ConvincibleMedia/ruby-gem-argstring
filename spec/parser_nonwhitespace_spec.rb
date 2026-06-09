@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	context "with non-whitespace separator (comma)" do
 		it "splits segments on comma and trims segment edges" do
 			parser = described_class.new(separator: ",", flags: false, positional: true)

@@ -1,4 +1,4 @@
-# Argstring
+# ArgString
 
 Parse a single-line string into a structured set of sub-strings representing **positional arguments, named arguments and flags**.
 
@@ -14,7 +14,7 @@ Parse a single-line string into a structured set of sub-strings representing **p
 ```ruby
 require 'argstring'
 
-parser = Argstring::Parser.new
+parser = ArgString::Parser.new
 result = parser.parse('arg1 foo=bar "a b"=c')
 
 result.valid?           # => true
@@ -27,12 +27,12 @@ result.name["a b"].text # => "c"
 
 **Everything stays as strings.** No type coercion takes place, so `a=1` is a named argument `a` with the string value `"1"`. If you want to interpret values as other types you can handle that in your own further processing step. You might want to use the [InferType](https://rubygems.org/gems/infer-type) gem.
 
-**Argstring doesn't validate the argument pattern** to some schema. It is only concerned with splitting a string into arguments following basic rules. Whether those arguments are of the right signature for some purpose is outside of its scope.
+**ArgString doesn't validate the argument pattern** to some schema. It is only concerned with splitting a string into arguments following basic rules. Whether those arguments are of the right signature for some purpose is outside of its scope.
 
 
 ## Argument types
 
-Argstring recognises three kinds of arguments: positional, named and flag.
+ArgString recognises three kinds of arguments: positional, named and flag.
 
 ### Positional arguments
 
@@ -107,7 +107,7 @@ Flag name extraction rules for regex patterns:
 Examples:
 
 ```ruby
-parser = Argstring::Parser.new(flags: /^--/)
+parser = ArgString::Parser.new(flags: /^--/)
 result = parser.parse("activate --robot 17 --fast")
 
 result.position[1].text # => "activate"
@@ -117,7 +117,7 @@ result.flag["fast"]     # => true
 ```
 
 ```ruby
-parser = Argstring::Parser.new(flags: ["easy", "fast", /^--/])
+parser = ArgString::Parser.new(flags: ["easy", "fast", /^--/])
 result = parser.parse("activate robot fast 17 powerful --now")
 
 result.position[1].text # => "activate"
@@ -134,7 +134,7 @@ result.flag["now"]      # => true
 You can override the default configuration to modify how the arg string is parsed:
 
 ``` ruby
-parser = Argstring::Parser.new(
+parser = ArgString::Parser.new(
 	separator: /\s/,
 	escape: "\\",
 	assignment: ["="],
@@ -194,7 +194,7 @@ parser = Argstring::Parser.new(
 
 ## Result object
 
-`Parser#parse` returns an `Argstring::Arguments` instance.
+`Parser#parse` returns an `ArgString::Arguments` instance.
 
 
 ### Core properties

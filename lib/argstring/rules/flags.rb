@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	# Encapsulates flag-detection behaviour derived from configuration.
 	class Rules
 		# Interprets flag patterns and extracts candidate flag names.

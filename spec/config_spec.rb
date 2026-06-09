@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Config do
+RSpec.describe ArgString::Config do
 	it "accepts default configuration" do
 		config = described_class.new
 		rules = config.build_rules
@@ -13,19 +13,19 @@ RSpec.describe Argstring::Config do
 	it "rejects non-sentinel regex separators" do
 		expect do
 			described_class.new(separator: /\s+/)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects whitespace string separators" do
 		expect do
 			described_class.new(separator: " ")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects newline separators" do
 		expect do
 			described_class.new(separator: "\n")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "allows disabling the separator with false" do
@@ -41,7 +41,7 @@ RSpec.describe Argstring::Config do
 	it "rejects nil separators" do
 		expect do
 			described_class.new(separator: nil)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "accepts a non-whitespace separator string" do
@@ -58,13 +58,13 @@ RSpec.describe Argstring::Config do
 	it "rejects separators containing whitespace characters" do
 		expect do
 			described_class.new(separator: "| |")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects invalid duplicates value" do
 		expect do
 			described_class.new(duplicates: :array)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "accepts multi-character assignment operators" do
@@ -85,13 +85,13 @@ RSpec.describe Argstring::Config do
 	it "rejects newline assignment operators" do
 		expect do
 			described_class.new(assignment: "\n")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects assignment operators containing whitespace characters" do
 		expect do
 			described_class.new(assignment: "= =")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "allows disabling assignment with false" do
@@ -107,13 +107,13 @@ RSpec.describe Argstring::Config do
 	it "rejects nil assignment values" do
 		expect do
 			described_class.new(assignment: nil)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects enclosers missing open/close keys" do
 		expect do
 			described_class.new(enclosers: [{ open: '"' }])
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "accepts a single encloser hash" do
@@ -129,7 +129,7 @@ RSpec.describe Argstring::Config do
 	it "rejects enclosers containing newlines" do
 		expect do
 			described_class.new(enclosers: { open: "\n", close: '"' })
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "allows disabling enclosers with false" do
@@ -150,56 +150,56 @@ RSpec.describe Argstring::Config do
 	it "rejects nil enclosers" do
 		expect do
 			described_class.new(enclosers: nil)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects empty encloser values after stripping" do
 		expect do
 			described_class.new(enclosers: { open: "   ", close: '"' })
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects character collisions across separator/escape/assignment/enclosers" do
 		# '=' used both as assignment and as encloser char should be rejected.
 		expect do
 			described_class.new(enclosers: [{ open: "=", close: "=" }])
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects assignment operators containing the separator string" do
 		expect do
 			described_class.new(separator: "||", assignment: "a||b")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects separators containing an assignment operator" do
 		expect do
 			described_class.new(separator: "==", assignment: "=")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects assignment operators containing the escape character" do
 		expect do
 			described_class.new(escape: "\\", assignment: "a\\b")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects separators containing the escape character" do
 		expect do
 			described_class.new(separator: "\\\\", escape: "\\")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects assignment operators containing another assignment operator" do
 		expect do
 			described_class.new(assignment: ["==", "==="])
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects duplicate assignment operators" do
 		expect do
 			described_class.new(assignment: ["==", "=="])
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "allows open==close within an encloser pair" do
@@ -220,13 +220,13 @@ RSpec.describe Argstring::Config do
 	it "rejects newline escape strings" do
 		expect do
 			described_class.new(escape: "\n")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects nil escape strings" do
 		expect do
 			described_class.new(escape: nil)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "allows disabling named args by passing empty assignment array" do
@@ -269,67 +269,67 @@ RSpec.describe Argstring::Config do
 	it "rejects nil flags" do
 		expect do
 			described_class.new(flags: nil)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flag strings containing the separator" do
 		expect do
 			described_class.new(separator: ",", flags: "a,b")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flag strings containing whitespace when using a whitespace separator" do
 		expect do
 			described_class.new(flags: "fast mode")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flag strings containing the escape character" do
 		expect do
 			described_class.new(escape: "\\", flags: "a\\b")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flag strings containing an assignment operator" do
 		expect do
 			described_class.new(assignment: "=", flags: "a=b")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flag strings containing encloser characters" do
 		expect do
 			described_class.new(enclosers: { open: '"', close: '"' }, flags: '"a"')
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects duplicate flag strings" do
 		expect do
 			described_class.new(flags: ["fast", "fast"])
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flags values that are not boolean or patterns" do
 		expect do
 			described_class.new(flags: 123)
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flags arrays containing unsupported values" do
 		expect do
 			described_class.new(flags: ["fast", 123])
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flags arrays containing empty strings after stripping" do
 		expect do
 			described_class.new(flags: ["fast", "   "])
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "rejects flag strings containing newlines" do
 		expect do
 			described_class.new(flags: "fast\n")
-		end.to raise_error(Argstring::ConfigurationError)
+		end.to raise_error(ArgString::ConfigurationError)
 	end
 
 	it "supports every permutation of disabled settings for separator/escape/assignment/enclosers/flags" do

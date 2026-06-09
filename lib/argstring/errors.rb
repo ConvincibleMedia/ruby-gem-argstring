@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	class ConfigurationError < StandardError; end
 
 	# Structured parse error.

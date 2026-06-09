@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	# Returns the first argument from a collection matching the supplied kind/name, to keep expectations focused.
 	def find_argument(arguments, kind:, name: nil)
 		arguments.find { |arg| arg.kind == kind && (name.nil? || arg.name&.text == name) }

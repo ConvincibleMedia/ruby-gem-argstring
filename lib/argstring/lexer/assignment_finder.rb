@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Argstring
+module ArgString
 	module Lexer
 		# Locates assignment operator indices within a segment, respecting enclosure and escape rules.
 		class AssignmentFinder

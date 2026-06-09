@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	context "with whitespace separator (default /\\s/)" do
 		it "parses simple positional arguments" do
 			parser = described_class.new(flags: false, positional: true)

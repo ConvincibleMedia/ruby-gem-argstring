@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Argstring::Parser do
+RSpec.describe ArgString::Parser do
 	it "allows backslash escaping of assignment to keep it positional" do
 		parser = described_class.new(flags: false, positional: true)
 		result = parser.parse(%q{a\=b})
